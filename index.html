@@ -1,16 +1,86 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome</title>
-  <style>
-    body { font-family: system-ui; max-width: 800px; margin: 4rem auto; padding: 0 2rem; }
-    h1 { color: #0969da; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StripESM">
+<meta name="theme-color" content="#ff6a00">
+<title>StripESM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <h1>🚀 Site is live</h1>
-  <p>Push changes to this branch and GitHub Pages updates automatically.</p>
+<div class="container">
+<div class="header fade-in">
+<h1>StripESM</h1>
+<p>Convert ES modules into plain JavaScript. No build step, no server needed.</p>
+<span class="badge">Zero Dependencies</span>
+</div>
+<div class="card fade-in">
+<div class="drop-zone" id="dropZone">
+<svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12m6 4v.01"/></svg>
+<p>Drop your project ZIP here</p>
+<button class="btn" id="selectZipBtn">Choose File</button>
+<p class="drop-zone-hint">or tap to browse</p>
+<input type="file" id="zipInput" accept=".zip" style="display:none">
+</div>
+<div class="progress-wrap" id="progressWrap">
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div class="progress-text" id="progressText">0%</div>
+</div>
+<div class="options" id="options">
+<div class="option-row">
+<div>
+<div class="option-label">Minify output</div>
+<div class="option-hint">Smaller file size</div>
+</div>
+<label class="switch">
+<input type="checkbox" id="minifyOpt">
+<span class="switch-slider"></span>
+</label>
+</div>
+<div class="select-wrap">
+<label for="htmlSelect">HTML entry point</label>
+<select id="htmlSelect"></select>
+</div>
+<div class="segmented-control">
+<input type="radio" id="fmt-zip" name="format" value="zip" checked>
+<label for="fmt-zip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> ZIP</label>
+<input type="radio" id="fmt-single" name="format" value="single">
+<label for="fmt-single"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M16 13H8 M16 17H8 M10 9H8"/></svg> Single</label>
+</div>
+</div>
+<div class="file-list" id="fileList"><ul id="fileListUl"></ul></div>
+</div>
+</div>
+<div class="sheet-overlay" id="sheetOverlay"></div>
+<div class="output-sheet" id="outputSheet">
+<div class="sheet-handle"></div>
+<div class="output-section" id="outputSection">
+<label for="output">Output Preview</label>
+<textarea id="output" readonly></textarea>
+<div class="actions">
+<button class="btn" id="downloadBtn" disabled>
+<svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3"/></svg>
+<span id="downloadBtnText">Preparing…</span>
+</button>
+<button class="btn btn-secondary" id="copyBtn">
+<svg class="btn-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+Copy
+</button>
+</div>
+</div>
+</div>
+<div class="banner" id="banner"></div>
+<script src="js/state.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/transform.js"></script>
+<script src="js/css.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
