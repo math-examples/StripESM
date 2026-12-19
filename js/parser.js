@@ -1,3 +1,4 @@
+/* ===== js/parser.js ===== */
 (function() {
 'use strict';
 function stripComments(code) {
@@ -41,8 +42,8 @@ return imports;
 function parseExports(code) {
 const exports = { named: [], defaults: [] };
 const stripped = stripComments(code);
-// export const x = 1 / export function f() {} / export class C {}
-const declRe = /export\s+(const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g;
+// export const x = 1 / export function f() {} / export class C {} / export async function f() {}
+const declRe = /export\s+((?:async\s+)?(?:function|class)|const|let|var)\s+([A-Za-z_$][\w$]*)/g;
 let m;
 while ((m = declRe.exec(stripped)) !== null) exports.named.push(m[2]);
 // export { a, b as c }
@@ -58,7 +59,7 @@ exports.named.push(parts[0].trim());
 const defaultRe = /export\s+default\s+([\s\S]*?)(?:;|$)/g;
 while ((m = defaultRe.exec(stripped)) !== null) {
 const expr = m[1].trim();
-const fnMatch = expr.match(/^(?:function|class)\s+([A-Za-z_$][\w$]*)/);
+const fnMatch = expr.match(/^(?:async\s+)?(?:function|class)\s+([A-Za-z_$][\w$]*)/);
 const varMatch = expr.match(/^(?:const|let|var)\s+([A-Za-z_$][\w$]*)/);
 if (fnMatch) exports.defaults.push(fnMatch[1]);
 else if (varMatch) exports.defaults.push(varMatch[1]);

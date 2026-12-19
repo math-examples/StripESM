@@ -1,3 +1,4 @@
+/* ===== js/transform.js ===== */
 (function() {
 'use strict';
 function transformModule(path) {
@@ -10,7 +11,7 @@ let cleanCode = code
 .replace(/import\s+[A-Za-z_$][\w$]*\s+from\s*['"][^'"]+['"]\s*;?/g, '')
 .replace(/import\s*\*\s*as\s+[A-Za-z_$][\w$]*\s+from\s*['"][^'"]+['"]\s*;?/g, '')
 .replace(/import\s*['"][^'"]+['"]\s*;?/g, '')
-.replace(/export\s+(const|let|var|function|class)\s+/g, '$1 ')
+.replace(/export\s+((?:async\s+)?(?:function|class)|const|let|var)\s+/g, '$1 ')
 .replace(/export\s*\{[^}]*\}\s*;?/g, '')
 .replace(/export\s+default\s+/g, '');
 // Prepend import variable declarations
