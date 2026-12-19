@@ -1,3 +1,4 @@
+/* ===== js/app.js ===== */
 (function() {
 'use strict';
 let listenersBound = false;
@@ -42,7 +43,6 @@ StripESMState.htmlFiles = [...StripESMState.fileMap.keys()].filter(p => p.endsWi
 populateHtmlSelect();
 StripESMUI.el.options.style.display = 'block';
 StripESMUI.showBanner('Extracted ' + StripESMState.fileMap.size + ' files', 'success');
-// File list preview
 StripESMUI.el.fileList.style.display = 'block';
 StripESMUI.el.fileListUl.innerHTML = '';
 [...StripESMState.fileMap.keys()].slice(0, 10).forEach(p => {
@@ -87,10 +87,8 @@ const format = document.querySelector('input[name="format"]:checked').value;
 const htmlPath = StripESMUI.el.htmlSelect.value;
 if (!htmlPath) { StripESMUI.showBanner('No HTML entry point selected', 'warning'); return; }
 const htmlText = StripESMState.fileMap.get(htmlPath).text;
-// Find JS entry (.js or .mjs)
 const jsEntryMatch = htmlText.match(/<script[^>]*src=["']([^"']+\.m?js)["'][^>]*>/i);
 const jsEntry = jsEntryMatch ? StripESMZip.resolvePath(StripESMZip.getBaseDir(htmlPath), jsEntryMatch[1]) : null;
-// Find and process all CSS files
 const cssMatches = [...htmlText.matchAll(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi)];
 let bundledCSS = '';
 for (const cssMatch of cssMatches) {
@@ -100,7 +98,6 @@ bundledCSS += await StripESMCSS.processCss(StripESMState.fileMap.get(cssPath).te
 }
 }
 StripESMState.bundledCSS = bundledCSS;
-// Process JS modules
 if (jsEntry && StripESMState.fileMap.has(jsEntry)) {
 StripESMGraph.buildGraph(jsEntry);
 StripESMTransform.generateAll();
@@ -109,7 +106,6 @@ StripESMState.modules.clear();
 StripESMState.bundledJS = '';
 StripESMUI.showBanner('No JS entry found — outputting HTML only', 'warning');
 }
-// Pass format to generateOutputHTML so ZIP mode and single mode produce different HTML
 const outputHTML = generateOutputHTML(htmlText, htmlPath, format);
 if (myEpoch !== StripESMState.epoch) return;
 StripESMState.outputHTML = outputHTML;
@@ -125,22 +121,23 @@ StripESMUI.setDownloadState(false, 'Preparing…');
 }
 function generateOutputHTML(originalHtml, htmlPath, format) {
 let html = originalHtml;
-// Remove type="module" from all scripts
+// FIX: Remove type="module" from ALL scripts (not just external)
 html = html.replace(/<script([^>]*)type=["']module["']([^>]*)>/gi, '<script$1$2>');
+// FIX: Strip ALL external JS script tags cleanly (including closing tags, no strays)
+html = html.replace(/<script[^>]*src=["'][^"']+\.m?js["'][^>]*>\s*<\/script>/gi, '');
+// Also strip any remaining inline script tags that contain import/export (leftover modules)
+html = html.replace(/<script[^>]*>[\s\S]*?(?:import|export)[\s\S]*?<\/script>/gi, '');
 if (StripESMState.bundledJS) {
 if (format === 'zip') {
-// ZIP mode: insert script tags pointing to js/ paths
 const order = StripESMGraph.topologicalSort();
 const scriptTags = order.map(p => '  <script src="' + StripESMZip.toOutputPath(p) + '"></script>').join('\n');
-html = html.replace(/<script[^>]*src=["'][^"']+\.m?js["'][^>]*>\s*<\/script>/gi, '');
 if (html.includes('</body>')) {
 html = html.replace(/<\/body>/i, scriptTags + '\n</body>');
 } else {
 html += '\n' + scriptTags;
 }
 } else {
-// Single mode: just strip external script tags, downloadOutput() will inline the JS
-html = html.replace(/<script[^>]*src=["'][^"']+\.m?js["'][^>]*>\s*<\/script>/gi, '');
+// Single mode: external scripts already stripped above
 }
 }
 if (StripESMState.bundledCSS) {
@@ -153,7 +150,6 @@ html = html.replace(/<\/head>/i, cssTag + '\n</head>');
 html = cssTag + '\n' + html;
 }
 } else {
-// Single mode: replace stylesheet links with <style> directly
 html = html.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '  <style>' + StripESMState.bundledCSS + '</style>');
 }
 }
@@ -170,9 +166,8 @@ const order = StripESMGraph.topologicalSort();
 for (const path of order) {
 const mod = StripESMState.modules.get(path);
 if (mod) {
-const key = StripESMZip.toOutputPath(path).replace(/\.m?js$/, '');
-let code = '(function(){\nwindow.' + StripESMConfig.GLOBAL_NS + ' = window.' + StripESMConfig.GLOBAL_NS + ' || {};\nwindow.' + StripESMConfig.GLOBAL_NS + '[\'' + key + '\'] = (function() {\n' + mod.cleanCode + '\n})();\n})();';
-files[StripESMZip.toOutputPath(path)] = code;
+// FIX: Use the pre-built IIFE from transform.js (no double wrapping)
+files[StripESMZip.toOutputPath(path)] = mod.iife;
 }
 }
 if (StripESMState.bundledCSS) files[StripESMZip.cssToOutputPath('style.css')] = StripESMState.bundledCSS;
@@ -180,8 +175,6 @@ const blob = await StripESMZip.generateZip(files);
 triggerDownload(URL.createObjectURL(blob), base + '-stripesm.zip');
 StripESMUI.showBanner('Downloaded ZIP', 'success');
 } else {
-// Single mode: outputHTML already has inline <style> and stripped script tags
-// Just inject the bundled JS before </body>
 let single = StripESMState.outputHTML;
 if (StripESMState.bundledJS) {
 const inlineScript = '  <script>' + StripESMState.bundledJS + '</script>';

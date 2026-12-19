@@ -19,7 +19,7 @@ let prefix = '';
 imports.forEach(imp => {
 const resolvedPath = StripESMZip.resolvePath(StripESMZip.getBaseDir(path), imp.source);
 if (!resolvedPath) return;
-const key = StripESMZip.toOutputPath(resolvedPath).replace(/\.m?js$/, '');
+const key = StripESMZip.toOutputPath(resolvedPath).replace(/\.m?js$/, '').replace(/\.js$/, '');
 if (imp.type === 'named') {
 imp.specs.forEach(s => { prefix += 'var ' + s.local + ' = window.' + StripESMConfig.GLOBAL_NS + '[\'' + key + '\'].' + s.imported + ';\n'; });
 } else if (imp.type === 'default') {
@@ -41,19 +41,24 @@ suffix += rets.join(', ') + ' };';
 }
 return prefix + cleanCode + suffix;
 }
+function wrapAsIIFE(path, cleanCode) {
+const key = StripESMZip.toOutputPath(path).replace(/\.m?js$/, '').replace(/\.js$/, '');
+return '(function(){\nwindow.' + StripESMConfig.GLOBAL_NS + ' = window.' + StripESMConfig.GLOBAL_NS + ' || {};\nwindow.' + StripESMConfig.GLOBAL_NS + '[\'' + key + '\'] = (function() {\n' + cleanCode + '\n})();\n})();';
+}
 function generateAll() {
 StripESMState.modules.clear();
 const order = StripESMGraph.topologicalSort();
 order.forEach(path => {
-StripESMState.modules.set(path, { cleanCode: transformModule(path) });
+const cleanCode = transformModule(path);
+StripESMState.modules.set(path, { cleanCode: cleanCode, iife: wrapAsIIFE(path, cleanCode) });
 });
+// Build bundled JS (single mode) — concatenate IIFEs in dependency order
 let bundled = '';
 order.forEach(path => {
 const mod = StripESMState.modules.get(path);
-const key = StripESMZip.toOutputPath(path).replace(/\.m?js$/, '');
-bundled += '(function(){\nwindow.' + StripESMConfig.GLOBAL_NS + ' = window.' + StripESMConfig.GLOBAL_NS + ' || {};\nwindow.' + StripESMConfig.GLOBAL_NS + '[\'' + key + '\'] = (function() {\n' + mod.cleanCode + '\n})();\n})();\n';
+if (mod) bundled += mod.iife + '\n';
 });
 StripESMState.bundledJS = bundled;
 }
-window.StripESMTransform = { generateAll };
+window.StripESMTransform = { generateAll, wrapAsIIFE };
 })();
