@@ -99,8 +99,12 @@ bundledCSS += await StripESMCSS.processCss(StripESMState.fileMap.get(cssPath).te
 }
 StripESMState.bundledCSS = bundledCSS;
 if (jsEntry && StripESMState.fileMap.has(jsEntry)) {
-StripESMGraph.buildGraph(jsEntry);
-StripESMTransform.generateAll();
+  StripESMGraph.buildGraph(jsEntry);
+  // ADD THESE TWO LINES RIGHT AFTER buildGraph:
+  const allModulePaths = [...StripESMState.graph.nodes];
+  StripESMState.commonPrefix = StripESMZip.computeCommonPrefix(allModulePaths);
+  
+  StripESMTransform.generateAll();
 } else {
 StripESMState.modules.clear();
 StripESMState.bundledJS = '';
